@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Stat } from '../components/Bits.tsx';
 import CourseMap from '../components/CourseMap.tsx';
 import Icon, { Wordmark } from '../components/Icon.tsx';
 import { Pins } from '../components/PunchCard.tsx';
@@ -10,6 +11,7 @@ import SplitLayout, {
   useSplitLayout,
 } from '../components/SplitLayout.tsx';
 import { useOnline } from '../hooks/useOnline.ts';
+import { bestStreak } from '../lib/best.ts';
 import {
   byId,
   clicks,
@@ -37,8 +39,8 @@ import About from './About.tsx';
 
 export function Footer() {
   return (
-    <p className="m-0 text-center text-[12px] text-pencil">
-      A game played on Wikipedia articles, CC BY-SA ·{' '}
+    <p className="dock-note">
+      From Wikipedia, CC BY-SA ·{' '}
       <a
         href="https://ashwin.co.in"
         className="underline decoration-rule underline-offset-2"
@@ -75,7 +77,7 @@ export default function Home() {
   const week = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6));
   const primary =
     run && !run.done
-      ? { text: 'Carry on with today’s course', go: `/c/${course.id}/run` }
+      ? { text: 'Carry on', go: `/c/${course.id}/run` }
       : done
         ? { text: 'See your card', go: `/c/${course.id}/card` }
         : { text: 'Start today’s course', go: `/c/${course.id}` };
@@ -105,7 +107,7 @@ export default function Home() {
           ? `In progress · leg ${run.leg + 1} of ${course.legs.length}, ${clicks(run.clicks)} so far.`
           : done
             ? `Finished in ${clicks(done.clicks)}, ${clock(done.time)}. Shortest route: ${course.shortest}.`
-            : `Two checkpoints on the way. Shortest route: ${course.shortest} clicks.`}
+            : `Two checkpoints. Shortest route: ${course.shortest} clicks.`}
       </span>
     </div>
   );
@@ -127,17 +129,46 @@ export default function Home() {
         {week.map((d) => {
           const got = days.has(d);
           const isToday = d === today;
+          const id = daily(d).id;
+          const late = !got && Boolean(results[id]);
           const letter = new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', {
             weekday: 'narrow',
           });
           return (
-            <li
-              key={d}
-              className={`relative flex h-10 items-end justify-center pb-0.5 font-semibold text-[10px] ${isToday && !got ? 'border-[2.5px] border-kite bg-kite-wash text-kite-text' : 'border-[1.5px] border-ink bg-white text-pencil'}`}
-              aria-label={`${dateLabel(d)}${got ? ', finished' : isToday ? ', today' : ''}`}
-            >
-              {got && <Pins seed={d} dot={3.5} />}
-              <span aria-hidden="true">{letter}</span>
+            <li key={d}>
+              <button
+                type="button"
+                className={`press relative block h-11 w-full ${isToday && !got ? 'border-[2.5px] border-kite bg-kite-wash text-kite-text' : 'border-[1.5px] border-ink bg-white'}`}
+                aria-label={`${dateLabel(d)}, ${got ? 'finished, see your card' : late ? 'finished late, see your card' : isToday ? 'today' : 'missed, play it now'}`}
+                data-tip={
+                  got || late
+                    ? `${dateLabel(d)}, your card`
+                    : isToday
+                      ? 'Today'
+                      : `Play ${dateLabel(d)}`
+                }
+                onClick={() =>
+                  navigate(
+                    isToday
+                      ? primary.go
+                      : `/c/${id}${got || late ? '/card' : ''}`,
+                  )
+                }
+              >
+                <span
+                  className="absolute top-0.5 left-1 font-semibold text-[11px] leading-none"
+                  aria-hidden="true"
+                >
+                  {letter}
+                </span>
+                {(got || late) && (
+                  <span
+                    className={`absolute inset-y-0.5 right-0 left-2 ${late ? 'opacity-35' : ''}`}
+                  >
+                    <Pins seed={d} dot={4} />
+                  </span>
+                )}
+              </button>
             </li>
           );
         })}
@@ -152,19 +183,19 @@ export default function Home() {
         {
           icon: 'timer' as const,
           title: 'Timed run',
-          d: '10 minutes, 5 checkpoints, any order',
+          d: 'Ten minutes, five checkpoints, any order',
           on: () => navigate('/timed'),
         },
         {
           icon: 'map' as const,
           title: 'New course',
-          d: 'easy, medium or hard, as often as you like',
+          d: 'Easy, medium or hard, as often as you like',
           on: () => setLevels(true),
         },
         {
           icon: 'friends' as const,
           title: 'Race a friend',
-          d: 'send a course, they race your route',
+          d: 'Send a course, they race your route',
           on: () => setFriends(true),
         },
       ].map((m, i) => (
@@ -243,7 +274,7 @@ export default function Home() {
     <>
       <a
         href={primary.go}
-        className="btn btn-kite press w-full"
+        className="btn btn-kite press"
         onClick={(e) => {
           e.preventDefault();
           navigate(primary.go);
@@ -255,7 +286,7 @@ export default function Home() {
       {run && !run.done && (
         <button
           type="button"
-          className="press min-h-11 w-full text-[14px] underline decoration-rule underline-offset-2"
+          className="btn press min-h-13"
           onClick={() => setOptions(true)}
         >
           Game menu
@@ -277,8 +308,10 @@ export default function Home() {
             {modes}
           </ScrollArea>
           <div className="panel-dock flex flex-col gap-2.5">
-            {cta}
-            <Footer />
+            <div className="dock-row">
+              {cta}
+              <Footer />
+            </div>
           </div>
         </SplitLayout>
       ) : (
@@ -295,8 +328,10 @@ export default function Home() {
             {modes}
           </ScrollArea>
           <div className="flex flex-none flex-col gap-2.5 border-rule border-t bg-paper px-4 pt-3 pb-[calc(14px+var(--sab))] tab:mx-auto tab:w-full tab:max-w-140 tab:border-0 tab:pb-10">
-            {cta}
-            <Footer />
+            <div className="dock-row">
+              {cta}
+              <Footer />
+            </div>
           </div>
         </main>
       )}
@@ -320,9 +355,9 @@ export default function Home() {
         <div className="flex flex-col gap-2">
           {(
             [
-              ['easy', 'Easy', 'shortest route 6 clicks'],
-              ['medium', 'Medium', 'shortest route 7 clicks'],
-              ['hard', 'Hard', 'shortest route 8 or more'],
+              ['easy', 'Easy', 'Shortest route 6 clicks'],
+              ['medium', 'Medium', 'Shortest route 7 clicks'],
+              ['hard', 'Hard', 'Shortest route 8 or more'],
             ] as [Level, string, string][]
           ).map(([l, t, d]) => (
             <button
@@ -393,46 +428,65 @@ function CardList({ onOpen }: { onOpen: (id: string) => void }) {
         Nothing yet. Your finished cards will collect here.
       </p>
     );
+  const courses = list.filter((r) => r.kind === 'course');
+  const spot = courses.reduce(
+    (n, r) =>
+      n +
+      (byId(r.id)?.legs ?? []).filter(
+        (l, i) => (r.legClicks[i] ?? 99) <= l.shortest,
+      ).length,
+    0,
+  );
   return (
-    <ul className="m-0 flex list-none flex-col p-0">
-      {list.map((r) => {
-        const p = plan(r.id);
-        if (!p) return null;
-        const c = r.kind === 'course' ? byId(r.id) : null;
-        const name =
-          r.kind === 'timed'
-            ? 'Timed run'
-            : `${p.points[0]?.title} to ${p.points[p.points.length - 1]?.title}`;
-        return (
-          <li key={r.id} className="border-rule border-b last:border-b-0">
-            <button
-              type="button"
-              className="press flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
-              onClick={() => onOpen(r.id)}
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-semibold text-[16px]">
-                  {name}
+    <>
+      <div className="mb-2 grid grid-cols-3 border-[1.5px] border-ink bg-white">
+        <Stat label="Finished" value={String(list.length)} />
+        <Stat
+          label="Best streak"
+          value={String(bestStreak(finishedDays(results)))}
+        />
+        <Stat label="Spot on" value={String(spot)} />
+      </div>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {list.map((r) => {
+          const p = plan(r.id);
+          if (!p) return null;
+          const c = r.kind === 'course' ? byId(r.id) : null;
+          const name =
+            r.kind === 'timed'
+              ? 'Timed run'
+              : `${p.points[0]?.title} to ${p.points[p.points.length - 1]?.title}`;
+          return (
+            <li key={r.id} className="border-rule border-b last:border-b-0">
+              <button
+                type="button"
+                className="press flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+                onClick={() => onOpen(r.id)}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-semibold text-[16px]">
+                    {name}
+                  </span>
+                  <span className="text-[13px] text-pencil">
+                    {r.day
+                      ? dateLabel(r.day)
+                      : new Date(r.at).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                    {r.kind === 'timed'
+                      ? ` · ${r.punched.length} of 5 checkpoints`
+                      : c
+                        ? ` · ${clicks(r.clicks)} (${c.shortest})`
+                        : ''}
+                  </span>
                 </span>
-                <span className="text-[13px] text-pencil">
-                  {r.day
-                    ? dateLabel(r.day)
-                    : new Date(r.at).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                  {r.kind === 'timed'
-                    ? ` · ${r.punched.length} of 5 checkpoints`
-                    : c
-                      ? ` · ${clicks(r.clicks)} (${c.shortest})`
-                      : ''}
-                </span>
-              </span>
-              <span className="num text-[15px]">{clock(r.time)}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+                <span className="num text-[15px]">{clock(r.time)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

@@ -31,7 +31,7 @@ export default function FindBar({
 
   return (
     <div
-      className="find-panel absolute inset-x-0 top-0 z-20 flex items-center gap-1 border-rule border-b bg-paper px-3 py-2 shadow-[0_4px_12px_rgba(22,22,22,0.08)] tab:gap-2 tab:px-6"
+      className="find-panel reader-toolbar absolute inset-x-0 top-0 z-20 flex items-center gap-1 border-rule border-b bg-paper px-3 py-2 shadow-[0_4px_12px_rgba(22,22,22,0.08)] tab:gap-2 tab:px-6"
       data-find-panel
       data-open={open}
       data-animate={animate}

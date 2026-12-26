@@ -9,7 +9,7 @@ import SplitLayout, {
   MAP_PADDING,
   useSplitLayout,
 } from '../components/SplitLayout.tsx';
-import { clicks, clock, dateLabel, newSeed } from '../lib/course.ts';
+import { clicks, clock, dateLabel, dayKey, newSeed } from '../lib/course.ts';
 import { haptic } from '../lib/haptics.ts';
 import { navigate, param } from '../lib/route.ts';
 import {
@@ -194,7 +194,7 @@ export default function Card({ plan: p }: { plan: Plan }) {
         </button>
         <span className="font-semibold text-[15px]">
           {res.day
-            ? 'Today’s course · finished'
+            ? `${res.day === dayKey() ? 'Today’s course' : dateLabel(res.day)} · finished`
             : p.kind === 'timed'
               ? res.time >= 600000
                 ? 'Timed run · time’s up'
@@ -205,7 +205,7 @@ export default function Card({ plan: p }: { plan: Plan }) {
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="label truncate">{name}</span>
+          <h1 className="label m-0 truncate">{name}</h1>
           <span className="stencil num text-[58px] leading-[0.9] desk:text-[72px]">
             {clock(res.time)}
           </span>
@@ -250,7 +250,7 @@ export default function Card({ plan: p }: { plan: Plan }) {
         >
           <Icon name="map" size={22} />
           <span className="flex-1 font-semibold text-[15px]">
-            Your route and the shortest, on the map
+            See both routes on the map
           </span>
           <Icon name="chevron" size={18} />
         </button>
@@ -264,7 +264,7 @@ export default function Card({ plan: p }: { plan: Plan }) {
 
   const actions =
     p.kind === 'course' ? (
-      <div className="grid grid-cols-[1fr_1.3fr] gap-2.5">
+      <div className="dock-row">
         <button
           type="button"
           className="btn press min-h-13"
@@ -287,7 +287,7 @@ export default function Card({ plan: p }: { plan: Plan }) {
         </button>
       </div>
     ) : (
-      <div className="grid grid-cols-[1fr_1.3fr] gap-2.5">
+      <div className="dock-row">
         <button
           type="button"
           className="btn press min-h-13"

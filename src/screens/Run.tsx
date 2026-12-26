@@ -43,7 +43,9 @@ import {
   hold,
   type Plan,
   type Run as RunState,
+  results,
   resume,
+  runs,
   splitOf,
   start,
   TIMED_LIMIT,
@@ -137,11 +139,11 @@ function PreviousArticle({
       onClick={onClick}
       disabled={disabled}
       data-sound="handled"
-      aria-label="Previous article, adds a click"
+      aria-label="Previous +1 click, back to the last article"
       data-tip="Previous article, adds a click"
       data-key="⌫"
     >
-      <span>Previous article</span>
+      <span>Previous</span>
       <span className="font-normal text-[11px] text-pencil">+1 click</span>
     </button>
   );
@@ -300,7 +302,19 @@ function Playing({
       sfx.finish();
       haptic.finish();
       setFresh(a.key);
-      announce(`Finished at ${a.title}.`, 2800, true);
+      const run = runs.get()[id];
+      const card = results.get()[id];
+      const beaten =
+        run &&
+        card &&
+        (card.clicks !== run.clicks || card.time !== run.elapsed);
+      announce(
+        beaten
+          ? `${clicks(run.clicks)}, ${clock(run.elapsed)}. Your best run stays on the card.`
+          : `Finished at ${a.title}.`,
+        beaten ? 4000 : 2800,
+        !beaten,
+      );
       setTimeout(() => navigate(`/c/${id}/card`, true), 900);
     } else resume(id);
   }, [loaded, id, p, r.stack.length, r.punched.length, top.key]);
@@ -494,9 +508,11 @@ function Playing({
   const cardBoxes = boxes(p, r, fresh);
   const mp = mapProps(p, r);
   const times: (number | null)[] = p.points.map((_, i) =>
-    p.kind === 'course' && i > 0 && i <= r.punched.length
-      ? splitOf(r, i - 1)
-      : null,
+    p.kind === 'course'
+      ? i > 0 && i <= r.punched.length
+        ? splitOf(r, i - 1)
+        : null
+      : (r.legTimes[r.punched.indexOf(p.points[i]?.key ?? '')] ?? null),
   );
   const activeRow = p.kind === 'course' ? r.leg + 1 : -1;
   const label =
@@ -703,7 +719,7 @@ function Playing({
     <span className="num w-19 flex-none text-left text-[12px] text-pencil leading-tight">
       {r.clicks} click{r.clicks === 1 ? '' : 's'}
       <br />
-      {clock(p.kind === 'timed' ? left : time).padStart(5, '\u2007')}{' '}
+      {clock(p.kind === 'timed' ? left : time)}{' '}
       {p.kind === 'timed' ? 'left' : 'total'}
     </span>
   );
@@ -735,7 +751,7 @@ function Playing({
   let layout: React.ReactNode;
   if (phone && !land) {
     layout = (
-      <div className="flex h-dvh flex-col overflow-hidden">
+      <main className="flex h-dvh flex-col overflow-hidden">
         {p.kind === 'course' && (
           <div className="relative h-[clamp(120px,22dvh,214px)] flex-none border-ink border-b-[1.5px]">
             {map('absolute inset-0', true)}
@@ -782,6 +798,7 @@ function Playing({
           more={
             <div className="flex flex-col gap-3">
               <CourseRows
+                anyOrder={p.kind === 'timed'}
                 points={p.points}
                 active={activeRow}
                 times={times}
@@ -798,7 +815,7 @@ function Playing({
             </div>
           }
         />
-      </div>
+      </main>
     );
   } else if (land) {
     layout = (
@@ -855,7 +872,8 @@ function Playing({
                     e.preventDefault();
                     setLeaveOpen(true);
                   }}
-                  aria-label="Game menu"
+                  aria-label="Kite, game menu"
+                  className="press flex min-h-11 items-center"
                 >
                   <Wordmark className="text-[22px]" />
                 </a>
@@ -869,6 +887,7 @@ function Playing({
               </div>
               <div className="px-3">
                 <CourseRows
+                  anyOrder={p.kind === 'timed'}
                   points={p.points}
                   active={activeRow}
                   times={times}
@@ -881,11 +900,7 @@ function Playing({
               <div className="flex justify-between">
                 <span className="label">Your card</span>
                 <span className="num w-28 text-left text-[12px] text-pencil">
-                  {clicks(r.clicks)} ·{' '}
-                  {clock(p.kind === 'timed' ? left : time).padStart(
-                    5,
-                    '\u2007',
-                  )}
+                  {clicks(r.clicks)} · {clock(p.kind === 'timed' ? left : time)}
                 </span>
               </div>
               {card}
@@ -1005,7 +1020,7 @@ function Playing({
               <Flag size={44} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="label text-kite-text">
-                  Checkpoint {r.punched.length} punched · clock paused
+                  Checkpoint {r.punched.length} · clock paused
                 </span>
                 <span className="font-semibold text-[26px] leading-[1.05]">
                   {punchedPoint.title}
@@ -1070,6 +1085,7 @@ function Playing({
             />
           </div>
           <CourseRows
+            anyOrder={p.kind === 'timed'}
             points={p.points}
             active={activeRow}
             times={times}
@@ -1130,7 +1146,7 @@ function TimedHead({
     <div
       className={`border-ink border-b-[1.5px] ${phone ? 'pt-[calc(10px+var(--sat))]' : ''}`}
     >
-      <div className="flex items-end justify-between px-4 pb-3 tab:px-6 tab:pt-4">
+      <div className="flex reader-toolbar items-end justify-between px-4 pb-3 tab:px-6 tab:pt-4">
         <div className="flex flex-col">
           <span className="label">Timed run · any order</span>
           <span
@@ -1176,7 +1192,7 @@ function TimedHead({
         View checkpoints
         <Icon name="chevron" size={18} />
       </button>
-      <ul className="m-0 flex list-none flex-wrap gap-1.5 px-4 py-3 tab:px-6 land:hidden">
+      <ul className="m-0 flex list-none reader-toolbar flex-wrap gap-1.5 px-4 py-3 tab:px-6 land:hidden">
         {p.points.slice(1).map((pt) => {
           const got = r.punched.includes(pt.key);
           return (

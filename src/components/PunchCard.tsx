@@ -80,7 +80,11 @@ export default function PunchCard({
               {code(b.key)}
             </span>
           )}
-          {b.state === 'punched' && <Pins seed={b.key} dot={dot} />}
+          {b.state === 'punched' && (
+            <span className={`absolute inset-0 ${height < 50 ? 'left-2' : ''}`}>
+              <Pins seed={b.key} dot={dot} />
+            </span>
+          )}
         </li>
       ))}
     </ol>

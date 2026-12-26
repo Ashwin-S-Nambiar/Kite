@@ -4,9 +4,9 @@ export function Rules() {
   return (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
       {[
-        'Move only by tapping links inside the article. No search.',
-        'Reach the checkpoints in order. Each one punches your card.',
-        'Fewest clicks wins, the clock breaks ties. Going back counts as a click.',
+        'Move by tapping links in the article.',
+        'Reach the checkpoints in order.',
+        'Fewest clicks wins, then time.',
       ].map((t, i) => (
         <li
           key={t}
@@ -34,8 +34,8 @@ export default function About({
           <h2 className="m-0 font-semibold text-[24px]">How it works</h2>
           <Rules />
           <p className="m-0 text-[15px] text-pencil leading-snug">
-            Long press a link, or hover it on a computer, to read its first line
-            before you go. The clock keeps running while you look.
+            Long press a link, or hover it on a computer, to read about it
+            before you go. The clock keeps running, and going back adds a click.
           </p>
         </section>
         <section className="flex flex-col gap-2">

@@ -111,57 +111,41 @@ export default function Brief({ plan: p }: { plan: Plan }) {
   );
 
   const actions = (
-    <div className="flex flex-col gap-2">
+    <div className="dock-row">
       {result && !run ? (
         <>
           <button
             type="button"
-            className="btn btn-kite press w-full"
+            className="btn btn-kite press"
             onClick={() => navigate(`/c/${p.id}/card`)}
           >
             See your card
           </button>
-          <button
-            type="button"
-            className="btn press min-h-12 w-full"
-            onClick={again}
-          >
+          <button type="button" className="btn press min-h-13" onClick={again}>
             Run it again
           </button>
-          <span className="text-center text-[12px] text-pencil">
+          <span className="dock-note">
             {result.day
-              ? 'Your first finish stays on today’s card.'
+              ? 'Your best run stays on the card.'
               : 'A new run replaces this card.'}
           </span>
         </>
       ) : run && !run.done ? (
         <>
-          <button
-            type="button"
-            className="btn btn-kite press w-full"
-            onClick={go}
-          >
+          <button type="button" className="btn btn-kite press" onClick={go}>
             Carry on · {clicks(run.clicks)}, {clock(run.elapsed)}
           </button>
-          <button
-            type="button"
-            className="btn press min-h-12 w-full"
-            onClick={again}
-          >
+          <button type="button" className="btn press min-h-13" onClick={again}>
             Start over
           </button>
         </>
       ) : (
         <>
-          <button
-            type="button"
-            className="btn btn-kite press w-full"
-            onClick={go}
-          >
+          <button type="button" className="btn btn-kite press" onClick={go}>
             Start the clock
           </button>
-          <span className="text-center text-[12px] text-pencil">
-            The clock starts once {first?.title} has loaded.
+          <span className="dock-note">
+            The clock starts when the article loads.
           </span>
         </>
       )}
@@ -228,16 +212,16 @@ export default function Brief({ plan: p }: { plan: Plan }) {
       {p.kind === 'timed' ? (
         <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-[15px] text-[#2c2a27] leading-snug">
           <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
-            <b className="num font-semibold text-ink">1</b>Move only by tapping
-            links inside the article. No search.
+            <b className="num font-semibold text-ink">1</b>Move by tapping links
+            in the article.
           </li>
           <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
-            <b className="num font-semibold text-ink">2</b>Reach as many
-            checkpoints as you can, in any order.
+            <b className="num font-semibold text-ink">2</b>Reach as many as you
+            can, in any order.
           </li>
           <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
-            <b className="num font-semibold text-ink">3</b>Ten minutes on the
-            clock. Going back counts as a click.
+            <b className="num font-semibold text-ink">3</b>You have ten minutes.
+            Fewest clicks breaks a tie.
           </li>
         </ol>
       ) : (

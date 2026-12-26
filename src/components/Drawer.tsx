@@ -141,7 +141,7 @@ export default function Drawer({
       <button
         type="button"
         data-handle
-        className="control mx-auto flex h-6 w-16 touch-none items-center justify-center"
+        className="control relative mx-auto flex h-6 w-16 before:absolute before:-inset-x-10 before:-inset-y-2.5 touch-none items-center justify-center"
         aria-label={
           open ? `Close ${label.toLowerCase()}` : `Open ${label.toLowerCase()}`
         }

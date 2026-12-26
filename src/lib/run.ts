@@ -1,3 +1,4 @@
+import { better } from './best.ts';
 import {
   byId,
   type Course,
@@ -266,7 +267,12 @@ function record(r: Run) {
   };
   results.set((all) => {
     const prev = all[r.id];
-    if (prev && r.kind === 'course' && prev.day && !r.day) return all;
+    if (
+      prev?.day &&
+      r.kind === 'course' &&
+      (r.day !== prev.day ? !r.day : !better(res, prev))
+    )
+      return all;
     return { ...all, [r.id]: res };
   });
 }

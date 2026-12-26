@@ -100,17 +100,19 @@ export function CourseRows({
   times,
   live,
   compact = false,
+  anyOrder = false,
 }: {
   points: Point[];
   active: number;
   times: (number | null)[];
   live: number | null;
   compact?: boolean;
+  anyOrder?: boolean;
 }) {
   return (
     <ol className="flex flex-col">
       {points.map((p, i) => {
-        const last = i === points.length - 1;
+        const last = !anyOrder && i === points.length - 1;
         const hot = i === active;
         const t = times[i];
         return (
