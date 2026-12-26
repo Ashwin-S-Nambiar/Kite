@@ -33,7 +33,7 @@ the screenshots show the current desktop, tablet and phone layouts with sample p
 </p>
 
 - **today's course.** everyone gets the same course each day: a start, two checkpoints and a finish. each one is a wikipedia article.
-- **links only.** you move by tapping links inside the article. no article search, no infobox, no see also. **previous article** steps back and adds one click.
+- **links only.** you move by tapping links inside the article. no article search, no infobox, no see also. **previous** steps back an article and adds one click.
 - **your card.** every checkpoint punches its own pin pattern into your card, made from the article's title. the clock pauses while you read your leg time.
 - **the shortest route.** every leg comes with the fewest clicks it can be done in. after you finish, you see your route beside it, leg by leg.
 - **link preview.** long press a link, or hover it on a computer, to read a short summary before you go. desktop previews fit above or below the link without covering it, and disappear when you move away or scroll. the clock keeps running.
@@ -42,7 +42,9 @@ the screenshots show the current desktop, tablet and phone layouts with sample p
 - **timed run.** ten minutes, five checkpoints, any order. get as many as you can.
 - **new course.** easy, medium or hard, as often as you like.
 - **race a friend.** your card goes out as a link. they get the same course, with your clicks and leg times to beat.
-- **streak and history.** a week of punched boxes on the home screen, and every finished card kept on your device.
+- **the week.** seven boxes on the home screen. tap a punched one for its card, or an empty one to play the day you missed. late finishes punch in lighter and don't count for the streak.
+- **your best run.** play a daily course again and the card keeps whichever run took fewer clicks, or less time on a tie.
+- **your cards.** every finished card kept on your device, with how many you've finished, your best streak and how many legs were spot on.
 - **share.** the result pastes as three short lines, like a daily puzzle.
 
 ### keys
@@ -76,9 +78,9 @@ the day's course is picked by date, so everyone gets the same one with no server
 - articles come from wikipedia's page html api, called from your browser with an `Api-User-Agent` header. a browser gets 200 requests a minute and a round uses about one per click.
 - the article is cleaned of navboxes, infoboxes, references, hatnotes, images and the end sections, then sanitised with dompurify. what's left is the text and its links.
 - a checkpoint counts when the article you land on is the checkpoint, after redirects. `Tea plant` takes you to `Camellia sinensis`, and that's what is checked.
-- clicking a link immediately shows **opening [article]…** with a progress line. the old article stays visible with its links disabled until the new one is ready, so a second click can't add another move. a failed request offers retry, or previous article if the destination is missing.
+- clicking a link immediately shows **opening [article]…** with a progress line. the old article stays visible with its links disabled until the new one is ready, so a second click can't add another move. a failed request offers retry, or previous if the destination is missing.
 - loaded articles are cached for the session. hovering, focusing or pressing a link can fetch it ahead of the click, making a return visit or a prefetched link quicker. speculative fetching skips offline connections, data saving mode and slow mobile connections.
-- the browser's back button opens the game menu. it doesn't add a click. use **previous article** or `⌫` to retrace your route; that move adds one click.
+- the browser's back button opens the game menu. it doesn't add a click. use **previous** or `⌫` to retrace your route; that move adds one click.
 
 ## the design
 
@@ -92,8 +94,9 @@ the page is an orienteering map and a control card.
 - **sound.** synthesized in the browser: a quiet click for buttons, a distinct two-note sound when you move between articles, the beep of an electronic punch at a checkpoint, a long beep at the finish, and a paper rustle when a sheet opens. the sound toggle remembers your choice, and background tabs stay quiet. on iphones with audio session support, playback respects the silent switch.
 - **no dark mode.** it's a paper map, read in daylight.
 - **one layout across a course.** home, briefing, play and results share the same split, map padding and content gutters. desktops give the map half the screen; larger tablets and landscape phones keep a narrower map beside the content. reader controls move to a separate toolbar when space is tight.
-- **on a phone** the map is a strip at the top and your card is a sheet you pull up from the bottom. previous article, find and game menu sit in the card's toolbar. smaller tablets use this stacked layout too, with the reading column and controls centred.
-- **short transitions.** moving between screens uses a subtle fade and slide while the map holds its place. article changes fade in briefly. reduced motion and keyboard navigation keep screen changes immediate, and browsers without view transitions get a simple entrance animation.
+- **on a phone** the map is a strip at the top and your card is a sheet you pull up from the bottom. previous, find and game menu sit in the card's toolbar. smaller tablets use this stacked layout too, with the reading column and controls centred.
+- **short transitions.** moving between screens uses a subtle fade and slide while the map holds its place. the old article dims while the next one loads, then the new one takes over from the same dim, so the page is never blank. reduced motion and keyboard navigation keep screen changes immediate, and browsers without view transitions get a simple entrance animation.
+- **buttons fit their words.** full width on phones, where thumbs are. beside the map they shrink to their label and the small print moves up next to them.
 - **scroll without losing the next step.** home, briefing and results scroll above a pinned action area. a more-below cue appears when content is out of view, including inside sheets. the reader scrolls independently of its controls.
 - **find stays out of the layout.** its bar overlays the article instead of resizing it, with a short fade and slide when tapped. keyboard shortcuts and reduced motion open and close it immediately. results scroll only inside the article pane, clear of the find bar and card drawer; opening the phone keyboard keeps the current reader layout.
 
@@ -131,7 +134,7 @@ it keeps the courses already in `src/data/courses.json` and adds new ones until 
 ```bash
 npm run check     # biome
 npm run typecheck
-npm test          # the link rules
+npm test          # the link rules, best run and streaks
 ```
 
 ### hosting and indexing
@@ -145,14 +148,14 @@ scripts/
   courses.ts        builds courses and their shortest routes
   fonts.mjs         fetches bespoke stencil at build time
 docs/
-  capture-screenshots.py  captures the README images with sample progress
-  render-og.py      renders the social share image
+  render-og.py      renders the social share image (python's playwright)
 src/
   data/             courses.json, pool.json
   lib/
     links.ts        which links count, shared by the app and the script
     wiki.ts         fetching and cleaning articles
     run.ts          the clock, clicks, punches, results, streak
+    best.ts         which run to keep, longest streak
     course.ts       today's course, levels, timed sets, codes, pins
     sound.ts        synthesized sounds
   components/       map, card, reader, sheet, drawer
@@ -189,27 +192,16 @@ src/
 ![a desktop link preview below its source link, leaving the link visible and clickable](./docs/screenshots/Kite-link-preview.webp)
 
 <p align="center">
-  <img src="./docs/screenshots/Kite-6.webp" width="32%" alt="a link preview on a phone: a short wikipedia summary, with stay and go buttons">
+  <img src="./docs/screenshots/Kite-6.webp" width="24%" alt="a link preview on a phone: a short wikipedia summary, with stay and go buttons">
   &nbsp;
-  <img src="./docs/screenshots/Kite-7.webp" width="32%" alt="a timed run on a phone: the countdown, five checkpoints to punch in any order, and the article below">
+  <img src="./docs/screenshots/Kite-cards.webp" width="24%" alt="your cards on a phone: six finished, a best streak of three, twelve legs spot on, and the list of cards">
   &nbsp;
-  <img src="./docs/screenshots/Kite-8.webp" width="32%" alt="the 404 page on a phone: checkpoint 404, this checkpoint isn't on the map">
+  <img src="./docs/screenshots/Kite-7.webp" width="24%" alt="a timed run on a phone: the countdown, five checkpoints to punch in any order, and the article below">
+  &nbsp;
+  <img src="./docs/screenshots/Kite-8.webp" width="24%" alt="the 404 page on a phone: a big stencil 404, not on this map, and a button to today's course">
 </p>
 
 </details>
-
-### refreshing the screenshots
-
-with the dev server running, install python's `playwright` and `Pillow` packages and the chromium browser, then run:
-
-```bash
-python3 -m pip install playwright Pillow
-python3 -m playwright install chromium
-python3 docs/capture-screenshots.py
-python3 docs/render-og.py
-```
-
-the capture script uses a fixed date and sample local progress, fetches real wikipedia articles, and caches the responses in your temporary directory. it refreshes the README images and the map crop used by the social share image. pass `--base-url` if your dev server uses another address.
 
 ## credit
 
@@ -219,4 +211,4 @@ the capture script uses a fixed date and sample local progress, fetches real wik
 
 ---
 
-[kite.ashwin.co.in](https://kite.ashwin.co.in) · [ashwin.co.in](https://ashwin.co.in) · [notes](https://notes.ashwin.co.in) · [x](https://x.com/ashwinnambiar11) · [github](https://github.com/Ashwin-S-Nambiar)
+[kite.ashwin.co.in](https://kite.ashwin.co.in) · [ashwin.co.in](https://ashwin.co.in) · [inspect](https://inspect.ashwin.co.in) · [x](https://x.com/ashwinnambiar11) · [github](https://github.com/Ashwin-S-Nambiar)
