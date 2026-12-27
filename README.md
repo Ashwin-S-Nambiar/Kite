@@ -20,7 +20,7 @@ the source of **[kite.ashwin.co.in](https://kite.ashwin.co.in)**, a race through
 
 it borrows from orienteering, where you run a course from checkpoint to checkpoint with a map and a card you punch at each one.
 
-the screenshots show the current desktop, tablet and phone layouts with sample progress and real wikipedia articles.
+the screenshots use sample progress and real wikipedia articles.
 
 ## what it does
 
